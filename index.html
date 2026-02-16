@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Schedule I — Mobile Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            touch-action: manipulation;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a14;
+            color: #e0e0ff;
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding: 15px;
+            text-align: center;
+        }
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 10px 0;
+            color: #ff4d94;
+            text-shadow: 0 0 10px rgba(255, 77, 148, 0.5);
+            letter-spacing: 1px;
+        }
+        .subtitle {
+            font-size: 12px;
+            color: #aaa;
+            margin-bottom: 10px;
+        }
+        .stats {
+            background: rgba(20, 20, 40, 0.7);
+            border: 1px solid #444;
+            border-radius: 10px;
+            padding: 12px;
+            width: 95%;
+            max-width: 320px;
+            margin-bottom: 15px;
+        }
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 6px 0;
+            font-size: 14px;
+        }
+        .label { color: #888; }
+        .value { color: #ffcc00; font-weight: bold; }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            width: 95%;
+            max-width: 320px;
+            margin-bottom: 15px;
+        }
+        .btn {
+            background: linear-gradient(to bottom, #2a2a4a, #1a1a3a);
+            color: white;
+            border: 1px solid #555;
+            border-radius: 8px;
+            padding: 12px 8px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+        }
+        .btn:hover, .btn:active {
+            background: linear-gradient(to bottom, #3a3a6a, #2a2a5a);
+            transform: scale(0.97);
+        }
+        .btn.produce { background: linear-gradient(to bottom, #1e5f3e, #143d2a); border-color: #4caf50; }
+        .btn.sell { background: linear-gradient(to bottom, #5d2e5d, #3b1c3b); border-color: #ba68c8; }
+        .btn.expand { background: linear-gradient(to bottom, #5a3b1e, #3a2614); border-color: #d2691e; }
+        .btn.police { background: linear-gradient(to bottom, #1e3b5a, #14263a); border-color: #4fc3f7; color: #bbdefb; }
+        .btn.secret { background: linear-gradient(to bottom, #4a1e4a, #2a142a); border-color: #9c27b0; color: #e1bee7; }
+        .btn.grow { background: linear-gradient(to bottom, #3e2e1e, #2a1e14); border-color: #d2b48c; color: #f5deb3; }
+
+        .message {
+            margin: 10px 0;
+            padding: 8px;
+            background: rgba(30, 30, 50, 0.8);
+            border-radius: 6px;
+            font-size: 13px;
+            min-height: 22px;
+            color: #ff9e44;
+            width: 95%;
+            max-width: 320px;
+        }
+
+        .timer {
+            font-size: 14px;
+            color: #ffcc00;
+            margin: 8px 0;
+            font-weight: bold;
+        }
+
+        .graph-container {
+            width: 95%;
+            max-width: 320px;
+            height: 100px;
+            background: rgba(10, 10, 20, 0.6);
+            border: 1px solid #444;
+            border-radius: 8px;
+            margin: 10px 0;
+            position: relative;
+            overflow: hidden;
+        }
+        #cashGraph {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .footer {
+            position: absolute;
+            bottom: 10px;
+            color: #555;
+            font-size: 11px;
+        }
+
+        /* Модальное окно */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #1a1a2e;
+            border: 2px solid #555;
+            border-radius: 14px;
+            padding: 20px;
+            width: 85%;
+            max-width: 300px;
+            text-align: center;
+        }
+        .modal h3 {
+            color: #ff4d94;
+            margin-bottom: 12px;
+            font-size: 18px;
+        }
+        .modal input {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            background: #2a2a4a;
+            border: 1px solid #555;
+            border-radius: 6px;
+            color: white;
+            font-size: 16px;
+            text-align: center;
+        }
+        .modal-buttons {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+        }
+        .modal-btn {
+            flex: 1;
+            padding: 8px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .modal-btn.cancel {
+            background: #444;
+            color: #ccc;
+        }
+        .modal-btn.ok {
+            background: #ff4d94;
+            color: white;
+        }
+
+        /* Автобот меню */
+        #autobotMenu {
+            display: none;
+            position: fixed;
+            bottom: 60px;
+            right: 15px;
+            background: rgba(30, 10, 40, 0.92);
+            border: 1px solid #9c27b0;
+            border-radius: 10px;
+            padding: 12px;
+            z-index: 90;
+            width: 160px;
+            box-shadow: 0 0 10px rgba(156, 39, 176, 0.5);
+        }
+        #autobotMenu h4 {
+            color: #e1bee7;
+            margin-bottom: 8px;
+            font-size: 14px;
+            text-align: center;
+        }
+        #autobotMenu .btn {
+            width: 100%;
+            margin-top: 6px;
+            padding: 6px;
+            font-size: 12px;
+        }
+        #autobotToggle {
+            position: fixed;
+            bottom: 15px;
+            right: 15px;
+            background: #9c27b0;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 45px;
+            height: 45px;
+            font-weight: bold;
+            cursor: pointer;
+            z-index: 80;
+            display: none;
+            font-size: 18px;
+            box-shadow: 0 0 8px rgba(156, 39, 176, 0.7);
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <div class="logo">SCHEDULE I</div>
+        <div class="subtitle">Криминальный симулятор · Версия 1.1</div>
+
+        <div class="stats">
+            <div class="stat-row"><span class="label">Наличные:</span> <span class="value" id="cash">$<span>1,000</span></span></div>
+            <div class="stat-row"><span class="label">Семена:</span> <span class="value" id="seeds">0 шт</span></div>
+            <div class="stat-row"><span class="label">Марихуана:</span> <span class="value" id="weed">0 г</span></div>
+            <div class="stat-row"><span class="label">Лаба:</span> <span class="value" id="labLevel">Уровень 1</span></div>
+            <div class="stat-row"><span class="label">Апгрейд:</span> <span class="value" id="upgradeCost">$2,000</span></div>
+            <div class="stat-row"><span class="label">Репутация:</span> <span class="value" id="rep">Новичок</span></div>
+            <div class="stat-row"><span class="label">Полиция:</span> <span class="value" id="police">Спокойно</span></div>
+        </div>
+
+        <div class="timer" id="growTimer">Ожидание посадки...</div>
+
+        <div class="controls">
+            <button class="btn produce" onclick="buyOneSeed()">Купить 1 семя ($200)</button>
+            <button class="btn grow" id="growBtn" onclick="startGrowingAll()" disabled>Вырастить всё</button>
+            <button class="btn sell" onclick="sellWeed()">Продать марихуану</button>
+            <button class="btn expand" onclick="upgradeLab()">Апгрейд лабы</button>
+            <button class="btn police" onclick="bribe()">Дать взятку</button>
+            <button class="btn secret" onclick="openPasswordModal()">Авто-Бот v1.1</button>
+        </div>
+
+        <div class="message" id="message">Добро пожаловать в Schedule I. Купи семена и вырасти траву!</div>
+
+        <div class="graph-container">
+            <canvas id="cashGraph"></canvas>
+        </div>
+
+        <div class="footer">TVGS · Демо-версия для мобильных</div>
+    </div>
+
+    <!-- Модальное окно ввода пароля -->
+    <div id="passwordModal" class="modal">
+        <div class="modal-content">
+            <h3>Авто-Бот v1.1</h3>
+            <p>Введите код доступа:</p>
+            <input type="password" id="passwordInput" maxlength="4" placeholder="****">
+            <div class="modal-buttons">
+                <button class="modal-btn cancel" onclick="closePasswordModal()">Отмена</button>
+                <button class="modal-btn ok" onclick="submitPassword()">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Кнопка переключения автобота -->
+    <button id="autobotToggle" onclick="toggleAutobotMenu()">🤖</button>
+
+    <!-- Меню автобота -->
+    <div id="autobotMenu">
+        <h4>Авто-Бот v1.1</h4>
+        <button class="btn" onclick="startAutobot()">Запустить</button>
+        <button class="btn" onclick="stopAutobot()">Остановить</button>
+    </div>
+
+    <script>
+        // Игровые данные
+        let game = {
+            cash: 1000,
+            seeds: 0,
+            weed: 0,
+            labLevel: 1,
+            policeHeat: 0,
+            autobotActive: false,
+            autobotInterval: null,
+            autobotUnlocked: false,
+            autobotMenuVisible: false,
+            isGrowing: false,
+            growingBatches: [] // массив с временами окончания для каждого семени
+        };
+
+        const repLevels = [
+            {min: 0, name: "Новичок", color: "#aaa"},
+            {min: 5000, name: "Уличный", color: "#8bc34a"},
+            {min: 25000, name: "Босс", color: "#ff9800"},
+            {min: 100000, name: "Легенда", color: "#e91e63"}
+        ];
+
+        // График
+        const graphData = [];
+        const maxGraphPoints = 50;
+        const canvas = document.getElementById('cashGraph');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+            drawGraph();
+        }
+
+        function addGraphPoint(value) {
+            graphData.push(value);
+            if (graphData.length > maxGraphPoints) {
+                graphData.shift();
+            }
+            drawGraph();
+        }
+
+        function drawGraph() {
+            const width = canvas.width;
+            const height = canvas.height;
+            ctx.clearRect(0, 0, width, height);
+
+            if (graphData.length < 2) return;
+
+            const maxVal = Math.max(...graphData, 1000);
+            const stepX = width / (graphData.length - 1);
+            ctx.beginPath();
+            ctx.moveTo(0, height - (graphData[0] / maxVal) * height);
+
+            for (let i = 1; i < graphData.length; i++) {
+                const x = i * stepX;
+                const y = height - (graphData[i] / maxVal) * height;
+                ctx.lineTo(x, y);
+            }
+
+            ctx.strokeStyle = '#4fc3f7';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Ось Y метки
+            ctx.fillStyle = '#555';
+            ctx.font = '10px Arial';
+            ctx.fillText('$0', 2, height - 2);
+            ctx.fillText('$' + Math.round(maxVal), 2, 12);
+        }
+
+        function formatCash(n) {
+            return n.toLocaleString();
+        }
+
+        function getUpgradeCost() {
+            return 2000 * Math.pow(2, game.labLevel - 1);
+        }
+
+        function updateUI() {
+            document.getElementById('cash').querySelector('span').textContent = formatCash(game.cash);
+            document.getElementById('seeds').textContent = game.seeds + ' шт';
+            document.getElementById('weed').textContent = game.weed + ' г';
+            document.getElementById('labLevel').textContent = 'Уровень ' + game.labLevel;
+            document.getElementById('upgradeCost').textContent = '$' + formatCash(getUpgradeCost());
+            
+            let rep = repLevels[0];
+            for (let r of repLevels) {
+                if (game.cash >= r.min) rep = r;
+            }
+            document.getElementById('rep').textContent = rep.name;
+            document.getElementById('rep').style.color = rep.color;
+
+            let policeStatus = "Спокойно";
+            let policeColor = "#4caf50";
+            if (game.policeHeat > 30) {
+                policeStatus = "Подозрения";
+                policeColor = "#ff9800";
+            }
+            if (game.policeHeat > 60) {
+                policeStatus = "Охота!";
+                policeColor = "#f44336";
+            }
+            document.getElementById('police').textContent = policeStatus;
+            document.getElementById('police').style.color = policeColor;
+
+            // Обновление кнопки выращивания
+            const growBtn = document.getElementById('growBtn');
+            if (game.seeds > 0 && !game.isGrowing) {
+                growBtn.disabled = false;
+            } else {
+                growBtn.disabled = true;
+            }
+
+            // Показываем/скрываем интерфейс автобота
+            const toggleBtn = document.getElementById('autobotToggle');
+            const menu = document.getElementById('autobotMenu');
+            if (game.autobotUnlocked) {
+                toggleBtn.style.display = 'block';
+                if (game.autobotMenuVisible) {
+                    menu.style.display = 'block';
+                } else {
+                    menu.style.display = 'none';
+                }
+            } else {
+                toggleBtn.style.display = 'none';
+                menu.style.display = 'none';
+            }
+
+            // Обновление таймера
+            updateGrowTimer();
+        }
+
+        function updateGrowTimer() {
+            const timerEl = document.getElementById('growTimer');
+            if (game.growingBatches.length > 0) {
+                const now = Date.now();
+                // Удаляем завершённые партии
+                game.growingBatches = game.growingBatches.filter(endTime => {
+                    if (now >= endTime) {
+                        game.weed += 100;
+                        game.policeHeat += 3;
+                        return false;
+                    }
+                    return true;
+                });
+
+                if (game.growingBatches.length === 0) {
+                    game.isGrowing = false;
+                    updateUI();
+                    return;
+                }
+
+                const nextFinish = Math.min(...game.growingBatches);
+                const remaining = Math.ceil((nextFinish - now) / 1000);
+                timerEl.textContent = `Растёт... ${remaining} сек (партий: ${game.growingBatches.length})`;
+            } else {
+                game.isGrowing = false;
+                timerEl.textContent = game.seeds > 0 ? 'Готово к выращиванию!' : 'Нет семян';
+            }
+        }
+
+        function showMessage(text) {
+            document.getElementById('message').textContent = text;
+        }
+
+        function buyOneSeed() {
+            if (game.cash < 200) {
+                showMessage("Не хватает денег на семя!");
+                return;
+            }
+            game.cash -= 200;
+            game.seeds += 1;
+            showMessage("Куплено 1 семя за $200.");
+            updateUI();
+            addGraphPoint(game.cash);
+        }
+
+        function startGrowingAll() {
+            if (game.seeds <= 0) return;
+            
+            // Расчёт времени роста
+            let baseTime = 3000; // 3 сек
+            if (game.labLevel >= 2) baseTime = 2000;
+            if (game.labLevel >= 3) baseTime = 1000;
+            if (game.labLevel >= 4) baseTime = 100; // 0.1 сек
+            
+            // Добавляем все семена как отдельные партии
+            for (let i = 0; i < game.seeds; i++) {
+                game.growingBatches.push(Date.now() + baseTime);
+            }
+            
+            const totalSeeds = game.seeds;
+            game.seeds = 0;
+            game.isGrowing = true;
+            
+            showMessage(`Посажено ${totalSeeds} семян! Рост займёт ${baseTime/1000} сек.`);
+            updateUI();
+        }
+
+        function sellWeed() {
+            if (game.weed <= 0) {
+                showMessage("Нечего продавать!");
+                return;
+            }
+            const pricePerGram = 5 + Math.floor(Math.random() * 3); // $5-$7 за грамм
+            const sold = Math.min(game.weed, 200); // максимум 200 г за раз (игрок)
+            const earned = sold * pricePerGram;
+            game.weed -= sold;
+            game.cash += earned;
+            game.policeHeat += 4;
+            showMessage(`Продано ${sold} г за $${formatCash(earned)}!`);
+            
+            // Шанс ареста при высоком heat
+            if (game.policeHeat > 70 && Math.random() < 0.15) {
+                const fine = Math.min(game.cash * 0.3, 5000);
+                game.cash -= fine;
+                game.policeHeat = Math.max(0, game.policeHeat - 20);
+                showMessage(`Полиция! Заплатил штраф $${formatCash(fine)}.`);
+            }
+            
+            updateUI();
+            addGraphPoint(game.cash);
+        }
+
+        function upgradeLab() {
+            const cost = getUpgradeCost();
+            if (game.cash < cost) {
+                showMessage(`Апгрейд стоит $${formatCash(cost)}. Не хватает!`);
+                return;
+            }
+            game.cash -= cost;
+            game.labLevel++;
+            showMessage(`Лаборатория улучшена до уровня ${game.labLevel}!`);
+            updateUI();
+            addGraphPoint(game.cash);
+        }
+
+        function bribe() {
+            if (game.policeHeat <= 0) {
+                showMessage("Полиция не беспокоит — взятка не нужна.");
+                return;
+            }
+            const bribeAmount = Math.min(game.cash * 0.2, 1000 + game.policeHeat * 10);
+            if (game.cash < bribeAmount) {
+                showMessage("Не хватает денег на взятку!");
+                return;
+            }
+            game.cash -= bribeAmount;
+            game.policeHeat = Math.max(0, game.policeHeat - 30);
+            showMessage(`Взятка $${formatCash(bribeAmount)} передана. Полиция отстала.`);
+            updateUI();
+            addGraphPoint(game.cash);
+        }
+
+        // === Авто-Бот v1.1 (улучшенная версия) ===
+        function autobotStep() {
+            // Если есть подозрения — даём взятку
+            if (game.policeHeat > 30 && game.cash > 500) {
+                bribe();
+                return;
+            }
+
+            // Если есть марихуана — продаём ВСЁ (бот продаёт всё сразу)
+            if (game.weed > 0) {
+                const pricePerGram = 5 + Math.floor(Math.random() * 3);
+                const sold = game.weed;
+                const earned = sold * pricePerGram;
+                game.weed = 0;
+                game.cash += earned;
+                game.policeHeat += Math.ceil(sold / 100) * 4;
+                showMessage(`Авто-бот продал ${sold} г за $${formatCash(earned)}!`);
+                
+                // Шанс ареста
+                if (game.policeHeat > 70 && Math.random() < 0.15) {
+                    const fine = Math.min(game.cash * 0.3, 5000);
+                    game.cash -= fine;
+                    game.policeHeat = Math.max(0, game.policeHeat - 20);
+                    showMessage(`Полиция! Авто-бот заплатил штраф $${formatCash(fine)}.`);
+                }
+                
+                updateUI();
+                addGraphPoint(game.cash);
+                return;
+            }
+
+            // Если растёт — ждём
+            if (game.growingBatches.length > 0) {
+                return;
+            }
+
+            // Если есть семена — выращиваем ВСЕ сразу
+            if (game.seeds > 0) {
+                startGrowingAll();
+                return;
+            }
+
+            // Иначе — покупаем семена на ВСЕ деньги (бот покупает всё возможное)
+            if (game.cash >= 200) {
+                const seedsToBuy = Math.floor(game.cash / 200);
+                game.cash -= seedsToBuy * 200;
+                game.seeds += seedsToBuy;
+                showMessage(`Авто-бот купил ${seedsToBuy} семян.`);
+                updateUI();
+                addGraphPoint(game.cash);
+            } else {
+                showMessage("Авто-бот: не хватает денег на семена.");
+            }
+        }
+
+        function startAutobot() {
+            if (game.autobotActive) return;
+            game.autobotActive = true;
+            showMessage("Авто-бот v1.1 запущен! Работает каждые 0.1 сек.");
+            game.autobotInterval = setInterval(autobotStep, 100);
+        }
+
+        function stopAutobot() {
+            if (!game.autobotActive) return;
+            game.autobotActive = false;
+            clearInterval(game.autobotInterval);
+            showMessage("Авто-бот остановлен.");
+        }
+
+        // === Управление паролем и меню ===
+        function openPasswordModal() {
+            document.getElementById('passwordInput').value = '';
+            document.getElementById('passwordModal').style.display = 'flex';
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModal').style.display = 'none';
+        }
+
+        function submitPassword() {
+            const pass = document.getElementById('passwordInput').value.trim();
+            if (pass === '8410') {
+                game.autobotUnlocked = true;
+                game.autobotMenuVisible = true;
+                closePasswordModal();
+                showMessage("Авто-бот v1.1 разблокирован! Нажмите на 🤖 внизу справа.");
+                updateUI();
+            } else {
+                alert("Неверный код!");
+            }
+        }
+
+        function toggleAutobotMenu() {
+            game.autobotMenuVisible = !game.autobotMenuVisible;
+            updateUI();
+        }
+
+        // Инициализация
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+        addGraphPoint(game.cash);
+        updateUI();
+        showMessage("Добро пожаловать в Schedule I v1.1. Купи семена и вырасти траву!");
+
+        // Таймер для обновления роста
+        setInterval(updateGrowTimer, 200);
+
+        document.getElementById('passwordInput').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') submitPassword();
+        });
+    </script>
+</body>
+</html>
+
